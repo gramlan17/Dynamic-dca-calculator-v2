@@ -16,6 +16,11 @@
     --accent: #2383e2;
     --accent-bg: #e8f0fe;
     --danger: #eb5757;
+    --danger-bg: rgba(235, 87, 87, 0.1);
+    /* user-requested green */
+    --target-bg: rgba(76, 175, 80, 0.1); 
+    --target-border: rgba(76, 175, 80, 0.3);
+    --target-text: #2e7d32;
     --font: -apple-system, BlinkMacSystemFont, "Segoe UI", Helvetica, Arial, sans-serif;
   }
   @media (prefers-color-scheme: dark) {
@@ -27,6 +32,9 @@
       --border: #2f2f2f;
       --accent: #2eaadc;
       --accent-bg: #153c4d;
+      --target-bg: rgba(129, 199, 132, 0.15);
+      --target-border: rgba(129, 199, 132, 0.4);
+      --target-text: #a5d6a7;
     }
   }
   body {
@@ -107,12 +115,30 @@
   }
   
   /* Asset Item Styles */
-  .asset-item { border-bottom: 1px solid var(--border); padding-bottom: 20px; margin-bottom: 20px; }
+  .asset-item { border-bottom: 1px solid var(--border); padding-bottom: 20px; margin-bottom: 20px; position: relative;}
   .asset-item:last-child { border-bottom: none; padding-bottom: 0; margin-bottom: 0; }
-  .asset-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 4px; }
+  .asset-header { margin-bottom: 4px; padding-right: 28px; /* reserve space for close-btn */ }
   .asset-title { font-weight: 600; font-size: 18px; }
   .asset-subtitle { font-size: 12px; color: var(--text-light); margin-bottom: 8px; }
-  .delete-btn { color: var(--danger); font-size: 12px; cursor: pointer; padding: 6px 10px; border: 1px solid transparent; background: rgba(235, 87, 87, 0.1); border-radius: 6px; font-weight: 600;}
+  
+  /* Close/Remove Button Styling (Small x in corner) */
+  .close-btn {
+    position: absolute; top: 6px; right: 6px; width: 22px; height: 22px;
+    background: var(--border); color: var(--text-light); border: none; border-radius: 50%;
+    font-size: 16px; font-weight: 700; cursor: pointer; display: flex;
+    align-items: center; justify-content: center; padding: 0; opacity: 0.8;
+    transition: all 0.15s ease;
+  }
+  .close-btn:hover { background: var(--danger); color: white; opacity: 1; }
+
+  /* User Requested Green Target Box */
+  input.base-target-input {
+    width: 48px; padding: 4px 6px; text-align: center; font-weight: 600;
+    font-size: 14px; color: var(--target-text); background-color: var(--target-bg);
+    border: 1px solid var(--target-border); border-radius: 6px;
+    box-sizing: border-box; outline: none; transition: border-color 0.15s ease;
+  }
+  input.base-target-input:focus { border-color: var(--accent); color: var(--accent); background-color: var(--accent-bg);}
   
   .type-toggle-container { margin-bottom: 14px; }
   .type-select { width: 100%; padding: 6px 8px; font-size: 13px; border: 1px solid var(--border); border-radius: 6px; background: var(--bg); color: var(--text); outline: none; }
@@ -180,7 +206,8 @@
 
 <script>
   const HIST_CAPE = 31;
-  const STORAGE_KEY = 'dca_portfolio_v11';
+  // KEEPING V11 KEY so your adjusted target targets are not lost on reload
+  const STORAGE_KEY = 'dca_portfolio_v11'; 
   
   // Hardcoded default assets
   const defaultAssets = [
@@ -293,12 +320,12 @@
         
         list.innerHTML += `
           <div class="asset-item">
+            <button class="close-btn" onclick="removeAsset(${index})">×</button>
             <div class="asset-header">
               <span class="asset-title">${asset.name}</span>
-              <button class="delete-btn" onclick="removeAsset(${index})">Remove</button>
             </div>
             <div class="asset-subtitle">
-              Target: <input type="number" value="${asset.base}" style="width:50px; padding:2px; text-align:center; border:1px solid var(--border); border-radius:4px;" oninput="updateBase(${index}, this.value)">% | Auto-Range: ${minBound}% to ${maxBound}%
+              Target: <input type="number" class="base-target-input" value="${asset.base}" inputmode="decimal" oninput="updateBase(${index}, this.value)">% | Range: ${minBound}% to ${maxBound}%
             </div>
             <div class="type-toggle-container">
               <select class="type-select" onchange="updateType(${index}, this.value)">
@@ -370,12 +397,13 @@
   }
 
   function removeAsset(index) {
-    portfolio.splice(index, 1);
-    renderAssets();
+    if(confirm('Are you sure you want to remove this asset?')) {
+        portfolio.splice(index, 1);
+        renderAssets();
+    }
   }
 
   init();
 </script>
 </body>
 </html>
-
